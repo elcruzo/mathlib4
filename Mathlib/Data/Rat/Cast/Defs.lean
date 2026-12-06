@@ -12,6 +12,7 @@ public import Mathlib.Data.Int.Cast.Lemmas
 public import Mathlib.Data.Rat.Lemmas
 public import Mathlib.Order.Nat
 
+meta import Lean.Meta.Tactic.NormCast
 import Mathlib.Algebra.Group.Commute.Basic
 
 /-!
@@ -201,6 +202,15 @@ lemma cast_inv_of_ne_zero (hq : (q.num : α) ≠ 0) : ↑(q⁻¹) = (q⁻¹ : α
     exact mul_ne_zero hp hq
 
 end Rat
+
+/- `norm_cast` reaches `Rat.divInt`, `mkRat` and `NNRat.divNat` as normal forms for `↑a / ↑b`
+(through `Rat.cast_divInt`, `Rat.cast_mkRat_of_ne_zero` and `NNRat.cast_divNat_of_ne_zero` used
+right-to-left). Rewrite them back to divisions in its last step, so that `norm_cast` does not
+show them. These lemmas have no coercion on the left, so the `norm_cast` attribute cannot classify
+them; add them to the `squash` set directly. -/
+run_meta for n in [``Rat.divInt_eq_div, ``Rat.mkRat_eq_div, ``NNRat.divNat_eq_div] do
+  Lean.Meta.addSimpTheorem Lean.Meta.NormCast.normCastExt.squash n (post := true) (inv := false)
+    .global (eval_prio default)
 
 open Rat
 

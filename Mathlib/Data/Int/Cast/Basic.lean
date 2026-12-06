@@ -9,6 +9,8 @@ public import Mathlib.Algebra.Group.Basic
 public import Mathlib.Data.Int.Cast.Defs
 public import Mathlib.Data.Nat.Basic
 
+meta import Lean.Meta.Tactic.NormCast
+
 /-!
 # Cast of integers (additional theorems)
 
@@ -55,9 +57,10 @@ theorem cast_ite [IntCast R] (P : Prop) [Decidable P] (m n : ℤ) :
 
 variable [AddGroupWithOne R]
 
--- TODO: I don't like that `norm_cast` is used here, because it results in `norm_cast`
--- introducing the "implementation detail" `Int.negSucc`.
-@[simp, norm_cast squash]
+-- `norm_cast` classifies this as a `move` lemma, so it also uses it right-to-left, which is how it
+-- moves `-↑n` into `ℤ` in rings that are not division rings (see `Int.cast_neg_natCast`); the
+-- `squash` label this used to carry was never read by `norm_cast`.
+@[simp, norm_cast]
 theorem cast_negSucc (n : ℕ) : (-[n+1] : R) = -(n + 1 : ℕ) :=
   AddGroupWithOne.intCast_negSucc n
 
@@ -85,6 +88,8 @@ theorem cast_neg : ∀ n, ((-n : ℤ) : R) = -n
   | (n + 1 : ℕ) => by rw [cast_natCast, neg_ofNat_succ]; simp
   | -[n+1] => by rw [Int.neg_negSucc, cast_natCast]; simp
 
+-- `norm_cast` uses this right-to-left to combine `↑m - ↑n`; `Int.subNatNat_eq_coe` below turns the
+-- result back into a subtraction.
 @[simp, norm_cast]
 theorem cast_subNatNat (m n) : ((Int.subNatNat m n : ℤ) : R) = m - n := by
   unfold subNatNat
@@ -118,6 +123,14 @@ theorem cast_three : ((3 : ℤ) : R) = 3 := cast_ofNat _
 theorem cast_four : ((4 : ℤ) : R) = 4 := cast_ofNat _
 
 end Int
+
+/- `norm_cast` reaches `Int.subNatNat` as a normal form (through `Int.cast_subNatNat`). Rewrite it
+back to `↑m - ↑n` in its last step, so that `norm_cast` does not show it. `Int.subNatNat_eq_coe`
+has no coercion on the left, so the `norm_cast` attribute cannot classify it; add it to the
+`squash` set directly. -/
+run_meta do
+  Lean.Meta.addSimpTheorem Lean.Meta.NormCast.normCastExt.squash ``Int.subNatNat_eq_coe
+    (post := true) (inv := false) .global (eval_prio default)
 
 section zsmul
 

@@ -126,6 +126,59 @@ example (a b : ℕ) (h2 : ((a + b + 0 : ℕ) : ℤ) = 10) :
 
 -- example {x : ℚ} : ((x + 42 : ℚ) : ℝ) = x + 42 := by push_cast
 
+/-!
+`norm_cast` uses `Rat.divInt`, `mkRat`, `NNRat.divNat` and `Int.subNatNat` internally as normal
+forms for `↑a / ↑b` and `↑m - ↑n`, but does not show them.
+See https://github.com/leanprover-community/mathlib4/issues/11573.
+Each example checks `h` after `norm_cast at h`; the goal is an opaque `Q` so that the `try trivial`
+at the end of `norm_cast` cannot close it first.
+-/
+
+section implementationDetails
+
+variable {R : Type*} {Q : Prop}
+
+example (a b c : ℤ) (h : (a : ℚ) * b / c = 1) (hQ : ((a * b : ℤ) : ℚ) / c = 1 → Q) : Q := by
+  norm_cast at h
+  guard_hyp h : ((a * b : ℤ) : ℚ) / c = 1
+  exact hQ h
+
+example (a b c : ℕ) (h : (a : ℤ) + b - c = 1) (hQ : ((a + b : ℕ) : ℤ) - c = 1 → Q) : Q := by
+  norm_cast at h
+  guard_hyp h : ((a + b : ℕ) : ℤ) - c = 1
+  exact hQ h
+
+example [DivisionRing R] (a b : ℤ) (x : R) (hb : (b : R) ≠ 0) (h : (a : R) / b = x)
+    (hQ : (((a : ℚ) / b : ℚ) : R) = x → Q) : Q := by
+  norm_cast at h
+  guard_hyp h : (((a : ℚ) / b : ℚ) : R) = x
+  exact hQ h
+
+example [DivisionRing R] (a : ℤ) (b : ℕ) (x : R) (hb : (b : R) ≠ 0) (h : (a : R) / b = x)
+    (hQ : (((a : ℚ) / b : ℚ) : R) = x → Q) : Q := by
+  norm_cast at h
+  guard_hyp h : (((a : ℚ) / b : ℚ) : R) = x
+  exact hQ h
+
+example [DivisionSemiring R] (a b : ℕ) (x : R) (hb : (b : R) ≠ 0) (h : (a : R) / b = x)
+    (hQ : (((a : ℚ≥0) / b : ℚ≥0) : R) = x → Q) : Q := by
+  norm_cast at h
+  guard_hyp h : (((a : ℚ≥0) / b : ℚ≥0) : R) = x
+  exact hQ h
+
+/-! The normal forms still connect divisions and subtractions across types. -/
+
+example (a b : ℤ) (x : ℝ) (h : ((-b : ℤ) : ℝ) / a = x) : (((-b : ℤ) / a : ℚ) : ℝ) = x := by
+  exact_mod_cast h
+
+example (n : ℤ) (d : ℕ) (h : (n : ℚ) / d < -1) : (n : ℝ) / d < -1 := by
+  exact_mod_cast h
+
+example (t t' : ℕ) (x : ℝ) (h : ((t' - t : ℤ) : ℝ) = x) : (t' : ℝ) - t = x := by
+  exact_mod_cast h
+
+end implementationDetails
+
 namespace ENNReal
 lemma half_lt_self_bis {a : ℝ≥0∞} (hz : a ≠ 0) (ht : a ≠ ⊤) : a / 2 < a := by
   lift a to NNReal using ht

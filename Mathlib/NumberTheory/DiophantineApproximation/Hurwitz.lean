@@ -314,7 +314,7 @@ private lemma isGoodApprox_bound_rat {x y : ℤ} (hg : IsGoodApprox ξ x y) :
     |ξ - (((x : ℚ) / y : ℚ) : ℝ)| < 1 / (√5 * (((x : ℚ) / y : ℚ).den : ℝ) ^ 2) := by
   have ⟨hy_pos, _⟩ := hg
   have hden_le : ((((x : ℚ) / y : ℚ).den : ℝ)) ≤ (y : ℝ) :=
-    mod_cast Int.le_of_dvd hy_pos (Rat.den_dvd x y)
+    mod_cast Int.le_of_dvd hy_pos (Rat.divInt_eq_div x y ▸ Rat.den_dvd x y)
   push_cast
   refine lt_of_lt_of_le hg.abs_sub_div_lt ?_
   gcongr
